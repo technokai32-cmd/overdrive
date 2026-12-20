@@ -15,11 +15,17 @@ button,.score{color:white;background:#111d27de;border:1px solid #ffffff35;border
 #hit{font:32px Arial;opacity:0}#msg{margin-top:57px;text-shadow:0 1px 4px black;letter-spacing:2px}
 .play #prompt,.play header button{display:none}
 @media(max-width:850px){header,footer{zoom:.75}.score div{width:82px}#prompt{zoom:.8;bottom:17%}.logo{font-size:19px}}
+
+.tuning{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px;margin:0 auto 16px;background:#111d27dc;padding:9px 14px;width:max-content;border-radius:6px}
+input{accent-color:#ff602d;width:102px;cursor:pointer}
+output{width:37px}
+#msg{color:#fff;font-size:13px}
+.play{cursor:none}
 </style>
 <header><div class="row"><i class="mark"></i><div class="logo">OVERDRIVE<small>TRAINING RANGE</small></div></div>
 <div class="score"><div><small>KILLS</small><b id="kills">0</b></div><div><small>TIME</small><b id="timer">00:00</b></div><div><small>ACCURACY</small><b id="acc">0%</b></div></div>
 <div class="row"><span id="fps"></span><button id="sound" aria-label="Toggle audio"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/></svg></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/></svg></button></div></header>
 <div id="aim"></div><div id="hit">×</div><div id="msg"></div>
 <footer><div><div class="row"><span class="plus">✚</span><span class="value">100</span></div><div class="bar"></div></div><div class="gun"><small>AK-47</small><div class="value"><b id="ammo">30</b><span> / <b id="reserve">90</b></span></div></div></footer>
-<div id="prompt"><button id="start"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6V10"/></svg><span id="cta">CLICK TO PLAY</span></button><div class="help"><kbd>W A S D</kbd> Move <kbd>LMB</kbd> Fire <kbd>R</kbd> Reload <kbd>Esc</kbd> Pause</div></div>
-<script src="three.min.js"></script><script src="game.js"></script></html>
+<div id="prompt"><label class="tuning">Sensitivity <input id="sens" type="range" min="20" max="250" step="5" value="100"><output id="amount">1.00×</output></label><button id="start"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6V10"/></svg><span id="cta">CLICK TO PLAY</span></button><div class="help"><kbd>W A S D</kbd> Move <kbd>Shift</kbd> Walk <kbd>LMB</kbd> Fire <kbd>R</kbd> Reload <kbd>Esc</kbd> Pause</div></div>
+<script src="three.min.js"></script><script src="game.js?v=2"></script></html>

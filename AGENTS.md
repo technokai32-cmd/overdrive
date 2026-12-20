@@ -1,0 +1,1 @@
+After completing and testing changes to this game, commit the relevant files and push to origin/main unless the user requests otherwise. GitHub Pages publishes the root of main. Verify the deployment before reporting it live. Keep credentials and unrelated local files out of commits.

@@ -1,6 +1,7 @@
-const T=THREE,$=id=>document.getElementById(id),scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.025,140),renderer=new T.WebGLRenderer({antialias:true})
+const T=THREE,$=id=>document.getElementById(id),scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.025,140),renderer=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"})
 document.body.prepend(renderer.domElement)
-function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,1800/innerWidth));renderer.setSize(innerWidth,innerHeight)}
+let budget=1680
+function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,budget/innerWidth));renderer.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 cam.position.set(0,1.65,10);cam.rotation.order='YXZ';scene.add(cam)
 scene.background=new T.Color(0x84c4ee);scene.fog=new T.FogExp2(0xffebd4,.024)
@@ -130,19 +131,37 @@ const flash=box(rifle,0xffdc71,0,.022,-1.27,.104,.24,.104,new T.ConeGeometry(.6,
 flash.renderOrder=3;flash.rotation.x=-1.57;flash.material=new T.MeshBasicMaterial({color:0xffdd76});flash.visible=false
 const keys=new Set(),ray=new T.Raycaster(),point=new T.Vector3()
 let active=false,fire=false,ammo=30,reserve=90,kills=0,shots=0,hits=0,time=0,reload=0,kick=0,next=0,hitTime=0,walk=0,audio,noise,muted=false,drag=false
+let sensitivity, pitch=0, recoil=0, burst=0, lastShot=-1, killUntil=0
+const clampPitch=v=>T.MathUtils.clamp(v,-1.48,1.48)
+function updateLook(){cam.rotation.x=clampPitch(pitch+recoil)}
+function tune(){
+ sensitivity=Number($('sens').value)/100
+ $('amount').textContent=sensitivity.toFixed(2)+'×'
+ try{localStorage.setItem('odSensitivity',$('sens').value)}catch{}
+}
+try{$('sens').value=localStorage.getItem('odSensitivity')||100}catch{}
+$('sens').oninput=tune;tune()
+function confirmHit(kill){
+ if(muted||!audio)return
+ const tone=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+.023
+ tone.frequency.setValueAtTime(kill?1250:790,t)
+ tone.frequency.exponentialRampToValueAtTime(kill?1850:520,t+.056)
+ gain.gain.setValueAtTime(.14,t);gain.gain.exponentialRampToValueAtTime(.001,t+(kill?.18:.08))
+ tone.connect(gain).connect(audio.destination);tone.start(t);tone.stop(t+.2)
+}
 function initAudio(){
  if(audio)return
- audio=new AudioContext();noise=audio.createBuffer(1,audio.sampleRate*.18,audio.sampleRate)
+ audio=new AudioContext({latencyHint:"interactive"});noise=audio.createBuffer(1,audio.sampleRate*.18,audio.sampleRate)
  let a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
 }
 function play(sound){
  if(muted||!audio)return
  let t=audio.currentTime,g=audio.createGain(),s=audio.createBufferSource(),filter=audio.createBiquadFilter()
- s.buffer=noise;filter.frequency.value=sound?2200:5800
- s.connect(filter).connect(g).connect(audio.destination);g.gain.setValueAtTime(sound?.65:.12,t);g.gain.exponentialRampToValueAtTime(.001,t+(sound?.17:.05));s.start()
- if(sound){let o=audio.createOscillator();o.frequency.setValueAtTime(148,t);o.frequency.exponentialRampToValueAtTime(38,t+.12);o.connect(g);o.start();o.stop(t+.15)}
+ s.buffer=noise;filter.frequency.value=sound?3800:5800
+ s.connect(filter).connect(g).connect(audio.destination);g.gain.setValueAtTime(sound?.38:.12,t);g.gain.exponentialRampToValueAtTime(.001,t+(sound?.17:.05));s.start()
+ if(sound){let o=audio.createOscillator();o.frequency.setValueAtTime(185,t);o.frequency.exponentialRampToValueAtTime(52,t+.095);o.connect(g);o.start();o.stop(t+.15)}
 }
-function pause(){active=fire=drag=false;keys.clear();document.body.classList.remove('play');$('cta').textContent='RESUME'}
+function pause(){active=fire=drag=false;velocity.set(0,0,0);keys.clear();document.body.classList.remove('play');$('cta').textContent='RESUME'}
 $('start').onclick=()=>{
  active=true;document.body.classList.add('play')
  try{renderer.domElement.requestPointerLock().catch(()=>{drag=true})}catch{drag=true}
@@ -154,7 +173,10 @@ onblur=pause
 $('sound').onclick=()=>{$('waves').setAttribute('opacity',(muted=!muted)?0:1)}
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 onmousemove=e=>{if(active&&(document.pointerLockElement||drag)){
- cam.rotation.y-=e.movementX*.002;cam.rotation.x=T.MathUtils.clamp(cam.rotation.x-e.movementY*.002,-1.48,1.48)
+ const scale=.00085*sensitivity
+ cam.rotation.y-=e.movementX*scale
+ pitch=clampPitch(pitch-e.movementY*scale)
+ updateLook()
 }}
 onmousedown=e=>{if(active&&e.button===0){fire=true;if(time>=next)shoot()}}
 onmouseup=()=>fire=false
@@ -170,7 +192,7 @@ function loadMagazine(){
 }
 function shoot(){
  if(!ammo||reload)return
- $('ammo').textContent=--ammo;shots++;next=time+.098;play(true)
+ $('ammo').textContent=--ammo;shots++;next=Math.max(time-.012,Math.min(time,next))+.098;play(true)
  cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam)
  let distance=110,victim,head
  for(let w of walls)if(ray.ray.intersectBox(w,point))distance=Math.min(distance,cam.position.distanceTo(point))
@@ -179,21 +201,33 @@ function shoot(){
  if(impact&&impact.distance<distance){distance=impact.distance;victim=b;head=impact.point.y>1.52}
  }
  if(victim){
- hits++;victim.hp-=head?150:40;hitTime=.13
+ hits++;victim.hp-=head?150:40;hitTime=.12
+ confirmHit(victim.hp<=0)
+ if(victim.hp<=0){killUntil=time+.55;$('msg').textContent=head?'HEADSHOT':'KILL'}
  $('hit').style.color=victim.hp<=0?'#ff4820':'white'
  if(victim.hp<=0){victim.bot.visible=false;victim.respawn=time+1.3;$('kills').textContent=++kills}
  }
  $('acc').textContent=Math.round(100*hits/shots)+'%'
- cam.rotation.x=Math.min(1.48,cam.rotation.x+.009+kick*.014);cam.rotation.y+=.004*Math.sin(ammo*1.45)
+ burst=time-lastShot>.24?1:burst+1
+ lastShot=time
+ recoil=Math.min(.095,recoil+Math.min(.009,.0025+burst*.0008))
+ updateLook()
  kick=1;if(!ammo)loadMagazine()
 }
+const velocity=new T.Vector3()
 function move(dt){
  let x=keys.has('KeyD')-keys.has('KeyA'),z=keys.has('KeyS')-keys.has('KeyW')
- if(!x&&!z)return
- let a=cam.rotation.y,v=dt*6.4/Math.hypot(x,z),p=cam.position
- walk+=dt*12
- for(let [axis,d] of [['x',x*Math.cos(a)+z*Math.sin(a)],['z',z*Math.cos(a)-x*Math.sin(a)]]){
- let old=p[axis];p[axis]+=d*v
+ let a=cam.rotation.y,p=cam.position
+ const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?2.85:6.7
+ const v=speed/Math.max(1,Math.hypot(x,z))
+ const response=1-Math.exp(-dt*(x||z?36:68))
+ velocity.x+=((x*Math.cos(a)+z*Math.sin(a))*v-velocity.x)*response
+ velocity.z+=((z*Math.cos(a)-x*Math.sin(a))*v-velocity.z)*response
+ if(velocity.lengthSq()<.0001)return
+ walk+=dt*velocity.length()*1.7
+ for(let axis of ['x','z']){
+ let d=velocity[axis]*dt
+ let old=p[axis];p[axis]+=d
  if(walls.some(w=>w.distanceToPoint(p)<.33)||bots.some(b=>b.bot.visible&&b.bot.position.distanceToSquared(p)<3.1))p[axis]=old
  }}
 let last=performance.now(),stamp=last,frames=0,dirty=true
@@ -204,7 +238,19 @@ function frame(now){
  dirty=false
  if(active){
  time+=dt;move(dt)
- if(++frames&&now-stamp>600){$('fps').textContent=Math.round(frames*1000/(now-stamp))+' FPS';stamp=now;frames=0}
+ if(time-lastShot>.115&&recoil>0){
+ recoil*=Math.exp(-dt*17)
+ if(recoil<.00001)recoil=0
+ updateLook()
+ }
+ if(killUntil&&time>killUntil&&!reload){killUntil=0;$('msg').textContent=''}
+ frames++
+ if(now-stamp>1000){
+ const fps=Math.round(frames*1000/(now-stamp))
+ $('fps').textContent=fps+' FPS'
+ if(fps<52&&budget>1000&&renderer.domElement.width>1000){budget=Math.max(1000,Math.round(renderer.domElement.width*.83));resize()}
+ stamp=now;frames=0
+ }
  if(Math.floor(time)!==Math.floor(time-dt))$('timer').textContent=[Math.floor(time/60),Math.floor(time%60)].map(n=>String(n).padStart(2,'0')).join(':')
  for(let b of bots){
  if(!b.bot.visible&&time>b.respawn&&b.bot.position.distanceToSquared(cam.position)>4){b.bot.visible=true;b.hp=100}
@@ -220,8 +266,8 @@ function frame(now){
  $('hit').style.opacity=hitTime>0?1:0
  }
  let tilt=Math.sin(reload*Math.PI/1.85)
- rifle.position.set(.217+.006*Math.sin(walk),-.244+.004*Math.cos(walk*2)-tilt*.14,-.01+kick*.046)
- rifle.rotation.set(.009+kick*.04,.077,tilt*.85)
+ rifle.position.set(.246+.003*Math.sin(walk),-.244+.004*Math.cos(walk*2)-tilt*.14,-.045+kick*.028)
+ rifle.rotation.set(.009+kick*.022,.077,tilt*.85)
  flash.visible=kick>.8
  renderer.render(scene,cam)
 }
