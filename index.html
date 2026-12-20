@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Overdrive • Rifle Range</title>
+<style>
+*{box-sizing:border-box;user-select:none}body{margin:0;background:#19232c;color:white;font:700 14px Arial,sans-serif;overflow:hidden}canvas{position:absolute;inset:0;z-index:-2}body:before{content:"";position:absolute;inset:0;background:linear-gradient(#09162552,transparent 20%,transparent 74%,#09121d95);z-index:-1}
+header,footer,.row,button,.score{display:flex;align-items:center;gap:12px}header,footer{position:absolute;left:3%;right:3%;justify-content:space-between;top:4%}footer{top:auto;bottom:5%;text-shadow:0 2px 5px #0007}
+.logo{font:bold italic 24px Arial;letter-spacing:-1px}.label,small{display:block;font:bold 11px Arial;letter-spacing:2px}.logo small{margin-top:4px;letter-spacing:2.6px}.mark{width:45px;height:38px;background:#ff5c2b;transform:skew(-23deg);clip-path:polygon(0 0,100% 0,100% 25%,0 25%,0 37%,100% 37%,100% 62%,0 62%,0 74%,70% 74%,70% 100%,0 100%)}
+button,.score{color:white;background:#111d27de;border:1px solid #ffffff35;border-radius:6px}button{cursor:pointer;justify-content:center;width:40px;height:40px}button:hover{background:#354453}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.score{position:absolute;left:50%;transform:translateX(-50%);padding:11px 0;gap:0;text-align:center;font:bold 23px Arial;font-variant-numeric:tabular-nums}.score div{width:107px;border-right:1px solid #ffffff35}.score div:last-child{border:none}.score small{color:#c3ccd2;font-size:9px;margin-bottom:3px}
+#fps{font:700 12px monospace;text-shadow:0 1px 4px #234;margin-right:6px}#fps:empty{display:none}#fps:before{content:'●';color:#80ffbb;margin-right:7px}
+#prompt{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#start{margin:0 auto 24px;width:228px;height:54px;background:#ff592a;box-shadow:0 4px 20px #3b170b44;font:bold 15px Arial;letter-spacing:1.6px}#start:hover{background:#ff703e;transform:translateY(-2px)}kbd{padding:4px 6px;border:1px solid #fff9;background:#10161f77;border-radius:4px;font:bold 12px Arial;margin:0 5px 0 14px}
+.help{font-size:12px;text-shadow:0 1px 4px black}
+.value{font:bold 42px Arial;letter-spacing:-2px}.plus{font-size:34px}.bar{height:6px;background:repeating-linear-gradient(to right,white 0 18%,transparent 18% 20%);width:155px;margin-top:5px}
+#ammo+span{font:bold 20px Arial;color:#ddd;letter-spacing:0}.gun{text-align:right}.gun small{color:#fff}.gun small:before{content:"";display:inline-block;background:#ff602d;width:20px;height:9px;transform:skew(-20deg);margin-right:8px}
+#aim,#hit,#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}#aim{width:3px;height:3px;color:#52ffda;background:currentColor;box-shadow:0 0 1px 1px #1239}#aim:before,#aim:after{content:'';position:absolute;width:2px;height:6px;left:.5px;top:-9px;background:currentColor;box-shadow:0 15px currentColor;filter:drop-shadow(0 0 1px black)}#aim:after{transform-origin:center 10.5px;transform:rotate(90deg)}
+#hit{font:32px Arial;opacity:0}#msg{margin-top:57px;text-shadow:0 1px 4px black;letter-spacing:2px}
+.play #prompt,.play header button{display:none}
+@media(max-width:850px){header,footer{zoom:.75}.score div{width:82px}#prompt{zoom:.8;bottom:17%}.logo{font-size:19px}}
+</style>
+<header><div class="row"><i class="mark"></i><div class="logo">OVERDRIVE<small>TRAINING RANGE</small></div></div>
+<div class="score"><div><small>KILLS</small><b id="kills">0</b></div><div><small>TIME</small><b id="timer">00:00</b></div><div><small>ACCURACY</small><b id="acc">0%</b></div></div>
+<div class="row"><span id="fps"></span><button id="sound" aria-label="Toggle audio"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/></svg></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/></svg></button></div></header>
+<div id="aim"></div><div id="hit">×</div><div id="msg"></div>
+<footer><div><div class="row"><span class="plus">✚</span><span class="value">100</span></div><div class="bar"></div></div><div class="gun"><small>AK-47</small><div class="value"><b id="ammo">30</b><span> / <b id="reserve">90</b></span></div></div></footer>
+<div id="prompt"><button id="start"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6V10"/></svg><span id="cta">CLICK TO PLAY</span></button><div class="help"><kbd>W A S D</kbd> Move <kbd>LMB</kbd> Fire <kbd>R</kbd> Reload <kbd>Esc</kbd> Pause</div></div>
+<script src="three.min.js"></script><script src="game.js"></script></html>
